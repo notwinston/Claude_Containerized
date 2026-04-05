@@ -23,13 +23,13 @@ else
   echo "Image up to date (Claude $HOST_CLAUDE_VERSION) — skipping build."
 fi
 
-# Run — mounts workspace, .claude dir (plugins/settings), and .claude.json (onboarding state)
-# Stop any previous session so --name doesn't conflict
-docker rm -f claude-session 2>/dev/null || true
+# Unique container name: project dir + short random suffix
+WORKSPACE="$(cd "${1:-.}" 2>/dev/null && pwd || echo "${1:-.}")"
+CONTAINER_NAME="claude-$(basename "$WORKSPACE")-$(head -c4 /dev/urandom | xxd -p)"
 
 docker run -it --rm \
-  --name claude-session \
-  -v "${1:-.}:/workspace" \
+  --name "$CONTAINER_NAME" \
+  -v "$WORKSPACE:/workspace" \
   -v ~/.claude:/home/clod/.claude \
   -v ~/.claude.json:/home/clod/.claude.json \
   aura-claude "${@:2}"
