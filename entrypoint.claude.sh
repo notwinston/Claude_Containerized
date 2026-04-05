@@ -1,6 +1,9 @@
 #!/bin/bash
 set -e
 
+# Increment container depth — host starts at 0, first container is 1, child is 2 (max)
+export CLAUDOCKER_DEPTH=$(( ${CLAUDOCKER_DEPTH:-0} + 1 ))
+
 # Mark mounted volume as safe for git
 git config --global --add safe.directory /workspace
 
