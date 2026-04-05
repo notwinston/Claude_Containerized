@@ -81,10 +81,13 @@ fi
 WORKSPACE="$(cd "${1:-.}" 2>/dev/null && pwd || echo "${1:-.}")"
 CONTAINER_NAME="claude-$(basename "$WORKSPACE")-$(head -c4 /dev/urandom | xxd -p)"
 
+clear
 docker run -it --rm \
   --name "$CONTAINER_NAME" \
+  --init \
   -e CLAUDOCKER_DEPTH="${CLAUDOCKER_DEPTH:-0}" \
+  -e TERM="${TERM:-xterm-256color}" \
   -v "$WORKSPACE:/workspace" \
   -v ~/.claude:/home/clod/.claude \
-  -v ~/.claude.json:/home/clod/.claude.json:ro \
+  -v ~/.claude.json:/home/clod/.claude.json \
   aura-claude "${@:2}"
