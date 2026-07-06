@@ -140,7 +140,7 @@ The entrypoint sets the workspace to `/workspace`. If your `cwd` is `/workspace`
 
 | Setting       | Value                  |
 |---------------|------------------------|
-| Model         | `claude-opus-4-6`      |
+| Model         | `claude-opus-4-7[1m]` (1M context)  |
 | Effort        | `max`                  |
 | Permissions   | `--dangerously-skip-permissions` |
 | Auto-updates  | Disabled (pinned to host version) |

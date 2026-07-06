@@ -77,17 +77,40 @@ fi
 
 # ── Run ─────────��────────────────────────────────────────────────────────────
 
+# ── Extract OAuth credentials from macOS keychain ───────────────────────────
+
+CREDS_JSON=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null || true)
+if [ -n "$CREDS_JSON" ]; then
+  echo "$CREDS_JSON" > ~/.claude/.credentials.json
+  chmod 600 ~/.claude/.credentials.json
+fi
+
 # Unique container name: project dir + short random suffix
 WORKSPACE="$(cd "${1:-.}" 2>/dev/null && pwd || echo "${1:-.}")"
 CONTAINER_NAME="claude-$(basename "$WORKSPACE")-$(head -c4 /dev/urandom | xxd -p)"
+
+# Per-session settings.json: boot at max effort but keep it changeable in-session
+# via /config. We copy the host settings and override effortLevel into a temp file,
+# then mount that over the shared settings.json so the host's own config is untouched.
+SESSION_SETTINGS="$(mktemp -t claudocker-settings.XXXXXX)"
+trap 'rm -f "$SESSION_SETTINGS"' EXIT
+if [ -f ~/.claude/settings.json ] && jq -e . ~/.claude/settings.json >/dev/null 2>&1; then
+  jq '.effortLevel = "max"' ~/.claude/settings.json > "$SESSION_SETTINGS"
+else
+  echo '{"effortLevel":"max"}' > "$SESSION_SETTINGS"
+fi
 
 clear
 docker run -it --rm \
   --name "$CONTAINER_NAME" \
   --init \
+  --memory=16g \
+  --memory-swap=20g \
   -e CLAUDOCKER_DEPTH="${CLAUDOCKER_DEPTH:-0}" \
+  -e CLAUDOCKER_MODEL \
   -e TERM="${TERM:-xterm-256color}" \
   -v "$WORKSPACE:/workspace" \
   -v ~/.claude:/home/clod/.claude \
+  -v "$SESSION_SETTINGS:/home/clod/.claude/settings.json" \
   -v ~/.claude.json:/home/clod/.claude.json \
   aura-claude "${@:2}"
